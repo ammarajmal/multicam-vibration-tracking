@@ -1,77 +1,43 @@
-# shm-vibration-tracking
+# Offline Multi-Camera Fiducial Tracking for Vibration Measurement
 
-**Multi-Camera AprilTag 3D Displacement & Vibration Tracking**
+A Python research library (`shmtrack`) and ROS tooling for recovering 3-D displacement and vibration from **multi-camera recordings** of AprilTag markers. It handles the problems seen in real recordings: dropped or irregular frames, motion blur, and tags lost for a few frames.
 
-This repository contains the official implementation of the research framework for high-fidelity 3D vibration and displacement tracking using consumer cameras. It fuses AprilTag pose estimation with optical flow (KLT) recovery and self-validation metrics to achieve robust offline tracking.
+**Status:** research code. The library and tests are implemented. The method is an extension of the PhD work and is not the code that produced the published results; see [paper2b-sensors-analysis](https://github.com/ammarajmal/paper2b-sensors-analysis) for that.
 
-## 🎯 Project Goal
-Build a reproducible research codebase and publish **Paper 2**: a novel offline algorithmic framework that recovers 3D motion from multiple views, robust to motion blur and tag dropouts.
+## What it does
 
-## 🏗 System Overview
-- **Hardware**: 3x Sony RX10 IV cameras (aiming for 60 FPS), captured via AverMedia capture cards.
-- **Capture**: ROS Noetic for recording raw streams to rosbags.
-- **Processing**: Heavy computational lifting is done **offline** to avoid realtime constraints (dropped frames, sync errors).
+| Stage | Module | Method |
+|---|---|---|
+| Ingest | `io/`, `integrity/` | Export ROS1 bags to frames with normalised timestamps; check bags for gaps and frame-rate drift |
+| Detect | `vision/` | AprilTag detection (`pupil_apriltags`) + PnP pose; KLT optical-flow fallback when a tag is blurred or occluded |
+| Synchronise | `sync/` | Per-camera clock-drift estimation, resampling to a common time base, fractional-delay alignment |
+| Fuse | `fusion/` | Multi-view pose fusion with per-observation confidence; a **Motion Consistency Index (MCI)** rejects physically implausible pose updates |
+| Smooth | `smoothing/` | Rauch–Tung–Striebel (RTS) smoother |
+| Analyse | `analysis/`, `viz/` | World-frame displacement, FFT/spectral analysis, publication figures |
 
-## 📂 Repository Layout
-- `ros/`: ROS launch files for recording and playback.
-- `offline/`: Core Python library (`shmtrack`) and scripts for processing data.
-  - `src/shmtrack/`: Library code (IO, vision, fusion, analysis).
-  - `scripts/`: Command-line tools (export, detect, sync, plot).
-- `experiments/`: YAML configurations for reproducible runs.
-- `data/`: Calibration files and small configs.
-- `results/`: Output directory for processed data (ignored by git).
+Experiments are YAML-configured (`experiments/configs/`: static jitter, motion-blur/dropout stress test, wind-tunnel run) and run with `experiments/runner.py`.
 
-## 🚀 Key Features 
-1.  **Robust Tracking**: Fuses AprilTag detection with KLT corner tracking to handle frames where tags are blurred or occluded.
-2.  **Self-Validation**: Introduces a **Motion Consistency Index (MCI)** to reject outlier pose updates.
-3.  **Offline Sync**: precise time-alignment of multi-camera streams using drift estimation and resampling.
-4.  **Signal Analysis**: Frequency-domain stability analysis (FFT) for structural health monitoring (SHM).
+## Install and test
 
-## 🛠 Installation
+```bash
+git clone https://github.com/ammarajmal/shm-vibration-tracking.git
+cd shm-vibration-tracking/offline
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install -e .
+pytest -q          # resampling, rosbag I/O, RTS, fractional delay, MCI
+```
 
-### Prerequisites
-- **Ubuntu 20.04** (Recommended)
-- **ROS Noetic** (for `rosbag` and `cv_bridge` support)
-- **Python 3.8+**
+ROS (Noetic) launch files for recording and replaying three cameras are in `ros/launch/`. Further documentation: `docs/pipeline_overview.md`, `docs/synchronization.md`, `docs/calibration.md`, `docs/data_schema.md`.
 
-### Setup
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/ammarajmal/shm-vibration-tracking.git
-    cd shm-vibration-tracking
-    ```
+## Hardware used
 
-2.  Create a Python virtual environment and install dependencies:
-    ```bash
-    cd offline
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -r requirements.txt
-    pip install -e .
-    ```
+3 × Sony RX10 IV (nominal 60 fps) via capture cards, recorded with ROS Noetic. Raw data is not included.
 
-## 🏃 Usage Workflow
+## Related publication
 
-1.  **Record Data**: Use ROS launch files to capture camera streams.
-    ```bash
-    roslaunch shm_ros record_3cams.launch
-    ```
+A. Ajmal, J. Won, C. Shim, "Camera-Based Vibration Measurement of a Wind-Tunnel Bridge-Deck Model: Acquisition Performance and Spectral Characterization," *Sensors*, 2026. [doi:10.3390/s26237647](https://doi.org/10.3390/s26237647)
 
-2.  **Export & Normalize**: Convert rosbags to PNG frames with normalized timestamps.
-    ```bash
-    python offline/scripts/bag_export.py --bag <path_to_bag> --out results/<run_name>
-    ```
+## Author
 
-3.  **Run Detection**:
-    ```bash
-    # Baseline AprilTag only
-    python offline/scripts/detect_baseline.py --run-dir results/<run_name> --cam sony_cam1
-    ```
-
-4.  **Analyze**: Run fusion and signal analysis scripts (documentation coming soon).
-
-## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## ✍️ Author
-**Ammar Ajmal**
+**Ammar Ajmal**, PhD (Chung-Ang University, Seoul), Robotics Perception & Computer Vision Engineer
+[LinkedIn](https://www.linkedin.com/in/ammarajmal) · [Google Scholar](https://scholar.google.com/citations?user=x70zFbcAAAAJ) · [GitHub](https://github.com/ammarajmal)
