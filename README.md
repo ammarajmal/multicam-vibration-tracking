@@ -2,7 +2,7 @@
 
 A Python research library (`shmtrack`) and ROS tooling for recovering 3-D displacement and vibration from **multi-camera recordings** of AprilTag markers. It handles the problems seen in real recordings: dropped or irregular frames, motion blur, and tags lost for a few frames.
 
-**Status:** research code. The library and tests are implemented. The method is an extension of the PhD work and is not the code that produced the published results; see [paper2b-sensors-analysis](https://github.com/ammarajmal/paper2b-sensors-analysis) for that.
+**Status:** research code. The library and tests are implemented. The method is an extension of the PhD work and is not the code that produced the published results; see [bridge-deck-vibration-vision-analysis](https://github.com/ammarajmal/bridge-deck-vibration-vision-analysis) for that.
 
 ## What it does
 
@@ -20,8 +20,8 @@ Experiments are YAML-configured (`experiments/configs/`: static jitter, motion-b
 ## Install and test
 
 ```bash
-git clone https://github.com/ammarajmal/shm-vibration-tracking.git
-cd shm-vibration-tracking/offline
+git clone https://github.com/ammarajmal/multicam-vibration-tracking.git
+cd multicam-vibration-tracking/offline
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && pip install -e .
 pytest -q          # resampling, rosbag I/O, RTS, fractional delay, MCI
